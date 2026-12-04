@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/kazeemabubakri20255-prog/secheaders/actions/workflows/ci.yml/badge.svg)](https://github.com/kazeemabubakri20255-prog/secheaders/actions/workflows/ci.yml)
 
+**Try it in the browser: [voluble-sorbet-a26586.netlify.app](https://voluble-sorbet-a26586.netlify.app)**
+
 A command-line tool that audits a website's **HTTP security headers** and **cookie flags**, grades the
 result, and can fail a CI build when something is misconfigured.
 
@@ -77,6 +79,8 @@ fail: 0  warn: 1  pass: 9  info: 0
 ```
 
 ## Web version
+
+**Live: [voluble-sorbet-a26586.netlify.app](https://voluble-sorbet-a26586.netlify.app)**
 
 The same checks are available as a website: enter a URL and get the graded report in the browser,
 with a shareable link (`/?url=example.com`) and a JSON copy.
