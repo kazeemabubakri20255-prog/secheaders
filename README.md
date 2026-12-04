@@ -76,6 +76,46 @@ score 93/100  grade A
 fail: 0  warn: 1  pass: 9  info: 0
 ```
 
+## Web version
+
+The same checks are available as a website: enter a URL and get the graded report in the browser,
+with a shareable link (`/?url=example.com`) and a JSON copy.
+
+![secheaders web interface showing a graded report for a deliberately weak demo response](docs/web-interface.png)
+
+It's a static page plus one serverless function (`/api/scan`) on Netlify. Because the function fetches
+URLs that visitors type in, it is an SSRF target by design, so every request goes through a guard
+([`web/lib/guard.mjs`](web/lib/guard.mjs), [`web/lib/fetch.mjs`](web/lib/fetch.mjs)):
+
+- **Scheme and port:** only `http`/`https` on ports 80 and 443; URLs with embedded credentials are refused.
+- **Every resolved address is checked:** private networks, loopback, link-local (including the
+  `169.254.169.254` cloud-metadata address), CGNAT, multicast and reserved ranges are blocked for IPv4
+  and IPv6, including IPv4-mapped, NAT64 and 6to4 forms. A hostname is refused if *any* of its
+  records is private.
+- **The connection is pinned** to the address that was checked, so a second DNS answer can't
+  redirect the socket (DNS rebinding).
+- **Redirects are followed manually,** at most five, and each hop is validated from scratch.
+- **Only headers are read;** the response body is never downloaded. Requests time out after 8 seconds.
+
+The page treats everything from the scanned site as untrusted: values are rendered with
+`textContent`, never as HTML. The site ships a strict CSP (`default-src 'none'`, no inline script or
+style) and, checked by a test, grades **A** on its own audit.
+
+The website and the CLI share test cases ([`tests/fixtures/cases.json`](tests/fixtures/cases.json)),
+so both grade a site identically.
+
+### Deploying your own copy
+
+1. On [Netlify](https://app.netlify.com), choose **Add new site → Import an existing project** and pick this repository.
+2. Leave the build settings empty: [`netlify.toml`](netlify.toml) already points Netlify at `web/public` and `web/functions`.
+3. Deploy. Every push to `main` redeploys automatically.
+
+To run it locally: `npx netlify-cli dev` from the repository root.
+
+**Limits:** there's no per-visitor rate limiting beyond what the hosting platform provides, and the
+scanner sees the site from the platform's network, which may differ from what a visitor in another
+region gets.
+
 ## Options
 
 | Flag | Default | |
@@ -115,7 +155,11 @@ ruff check . && ruff format --check .
 pytest
 ```
 
-CI runs lint and the test suite on Python 3.10–3.13.
+CI runs lint and the test suite on Python 3.10–3.13, and the web tests on Node 20:
+
+```bash
+node --test web/tests/*.test.mjs
+```
 
 ## License
 

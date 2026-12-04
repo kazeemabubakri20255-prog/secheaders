@@ -24,3 +24,14 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest -q
+
+  web:
+    # The website's scan API: SSRF guard, redirect handling, grading parity with the CLI,
+    # and a check that the site's own headers grade A.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: node --test web/tests/*.test.mjs
