@@ -1,0 +1,122 @@
+# secheaders
+
+[![CI](https://github.com/kazeemabubakri20255-prog/secheaders/actions/workflows/ci.yml/badge.svg)](https://github.com/kazeemabubakri20255-prog/secheaders/actions/workflows/ci.yml)
+
+A command-line tool that audits a website's **HTTP security headers** and **cookie flags**, grades the
+result, and can fail a CI build when something is misconfigured.
+
+It makes one GET request and reads only the response headers — no payloads, no crawling, nothing
+destructive — so it's safe to point at any site you're responsible for.
+
+## What it checks
+
+| Check | Fails when |
+|---|---|
+| `Strict-Transport-Security` | missing, or `max-age` is 0 / under ~180 days (warn) |
+| `Content-Security-Policy` | missing; warns on `unsafe-inline` / `unsafe-eval` |
+| `X-Content-Type-Options` | missing or not `nosniff` |
+| Framing (`X-Frame-Options` or CSP `frame-ancestors`) | neither present |
+| `Referrer-Policy` | missing or leaky (warn) |
+| `Permissions-Policy` | missing (warn) |
+| `Server` / `X-Powered-By` | exposes a software version (warn) |
+| Cookie `Secure` | missing on a `Set-Cookie` |
+| Cookie `HttpOnly` / `SameSite` | missing (warn) |
+
+Each result is `pass`, `warn`, `fail` or `info`. The score starts at 100 and loses 20 per fail and 7 per
+warn, then maps to an A–F grade.
+
+## Install
+
+```bash
+git clone https://github.com/kazeemabubakri20255-prog/secheaders
+cd secheaders
+pip install -e .
+```
+
+Requires Python 3.10+. The only dependency is `httpx`.
+
+## Usage
+
+```bash
+secheaders example.com
+```
+
+A site with no security headers:
+
+```text
+https://example.com  [200]  score 6/100  grade F
+
+  FAIL  Strict-Transport-Security              missing: browsers may use plain HTTP
+  FAIL  Content-Security-Policy                missing: no policy restricting resource loading
+  FAIL  X-Content-Type-Options                 missing: MIME sniffing is not disabled
+  FAIL  X-Frame-Options / CSP frame-ancestors  missing: page can be framed (clickjacking)
+  WARN  Referrer-Policy                        missing: default referrer behaviour applies
+  WARN  Permissions-Policy                     missing: browser features are not restricted
+  INFO  Server                                 present
+
+fail: 4  warn: 2  pass: 0  info: 1
+```
+
+A hardened site (this is the bundled demo server in `examples/`):
+
+```text
+score 93/100  grade A
+
+  WARN  Server                                 exposes software version
+  PASS  Strict-Transport-Security              max-age 63072000s
+  PASS  Content-Security-Policy                present
+  PASS  X-Content-Type-Options                 nosniff
+  PASS  X-Frame-Options / CSP frame-ancestors  controlled via CSP frame-ancestors
+  PASS  Referrer-Policy                        no-referrer
+  PASS  Permissions-Policy                     present
+  PASS  Cookie session: Secure                 Secure set
+  PASS  Cookie session: HttpOnly               HttpOnly set
+  PASS  Cookie session: SameSite               Strict
+
+fail: 0  warn: 1  pass: 9  info: 0
+```
+
+## Options
+
+| Flag | Default | |
+|---|---|---|
+| `--json` | | Output JSON instead of the table |
+| `--timeout SECONDS` | `10` | Request timeout |
+| `--fail-on {fail,warn,never}` | `fail` | Which level makes the exit status `1` |
+| `--no-color` | | Disable coloured output |
+
+Exit status: `0` nothing at the fail level, `1` findings present, `2` the site could not be fetched.
+That makes it a drop-in CI gate:
+
+```yaml
+- run: pip install secheaders
+- run: secheaders https://staging.example.com --fail-on warn
+```
+
+## Try the demo
+
+```bash
+python examples/hardened_server.py &   # serves hardened headers on 127.0.0.1:8099
+secheaders http://127.0.0.1:8099
+```
+
+## Notes and limits
+
+- It checks one URL and follows redirects to the final response. It does not crawl.
+- Header *presence and shape* are graded, not the full semantics of a CSP — a present CSP passes, but the
+  tool doesn't evaluate whether the policy is tight enough for your app.
+- A non-2xx status is still reported; some sites serve different headers on error pages.
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+ruff check . && ruff format --check .
+pytest
+```
+
+CI runs lint and the test suite on Python 3.10–3.13.
+
+## License
+
+MIT
