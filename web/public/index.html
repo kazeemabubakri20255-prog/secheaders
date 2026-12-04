@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>secheaders: HTTP security header check</title>
+  <meta name="description" content="Check a website's HTTP security headers and cookie flags, graded A to F.">
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <p class="eyebrow">secheaders</p>
+      <h1>How well does a site set its security headers?</h1>
+      <p class="lede">Enter a URL. One request is made and only the response headers are read:
+        HSTS, CSP, framing, MIME sniffing, referrer and permissions policies, and cookie flags.</p>
+    </header>
+
+    <form id="scan-form" class="scan" autocomplete="off" novalidate>
+      <label for="url" class="visually-hidden">URL to check</label>
+      <input id="url" name="url" type="text" inputmode="url" spellcheck="false"
+             placeholder="example.com" required>
+      <button id="go" type="submit">Check</button>
+    </form>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <section id="report" class="report" hidden aria-labelledby="report-title">
+      <div class="summary">
+        <div id="grade" class="grade" aria-hidden="true"></div>
+        <div class="summary-text">
+          <h2 id="report-title" class="target"></h2>
+          <p id="meta" class="meta"></p>
+          <p id="counts" class="counts"></p>
+        </div>
+      </div>
+
+      <table class="results">
+        <caption class="visually-hidden">Header and cookie results</caption>
+        <thead>
+          <tr><th scope="col">Result</th><th scope="col">Check</th><th scope="col">Detail</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+
+      <div class="actions">
+        <button id="copy-link" type="button" class="secondary">Copy link to this report</button>
+        <button id="copy-json" type="button" class="secondary">Copy JSON</button>
+      </div>
+    </section>
+
+    <footer>
+      <p>Open source. Same checks as the
+        <a href="https://github.com/kazeemabubakri20255-prog/secheaders">secheaders</a> command-line tool.
+        Requests to private, loopback and cloud-metadata addresses are refused.</p>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# Netlify deploys the web version of secheaders from this repository.
+# No build step: the page is static and the scan API is a Netlify Function.
+
+[build]
+  publish = "web/public"
+  functions = "web/functions"
+
+[functions]
+  node_bundler = "esbuild"
