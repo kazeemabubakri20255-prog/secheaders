@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "secheaders"
+version = "0.1.0"
+description = "Audit a website's HTTP security headers and cookie flags, grade them, and fail CI on misconfigurations."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Kazeem Abubakri" }]
+keywords = ["security", "appsec", "http-headers", "csp", "hsts", "cookies", "ci"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Security",
+  "Environment :: Console",
+]
+dependencies = ["httpx>=0.27"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+secheaders = "secheaders.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/secheaders"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
