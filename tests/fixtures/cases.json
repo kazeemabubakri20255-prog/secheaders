@@ -1,0 +1,51 @@
+[
+  {
+    "name": "hardened",
+    "headers": {
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "content-security-policy": "default-src 'self'; frame-ancestors 'none'",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      "permissions-policy": "geolocation=()"
+    },
+    "set_cookies": ["sid=1; Secure; HttpOnly; SameSite=Strict"],
+    "score": 100,
+    "grade": "A"
+  },
+  {
+    "name": "bare",
+    "headers": {},
+    "set_cookies": [],
+    "score": 6,
+    "grade": "F"
+  },
+  {
+    "name": "weak_values",
+    "headers": {
+      "strict-transport-security": "max-age=600",
+      "content-security-policy": "default-src 'self' 'unsafe-inline'",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "ALLOW-FROM https://x.test",
+      "referrer-policy": "unsafe-url",
+      "permissions-policy": "camera=()",
+      "server": "nginx/1.25.1"
+    },
+    "set_cookies": ["sid=1; SameSite=None"],
+    "score": 31,
+    "grade": "F"
+  },
+  {
+    "name": "xfo_only_framing",
+    "headers": {
+      "strict-transport-security": "max-age=31536000",
+      "content-security-policy": "default-src 'self'",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "SAMEORIGIN",
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "server": "cloudflare"
+    },
+    "set_cookies": [],
+    "score": 93,
+    "grade": "A"
+  }
+]
