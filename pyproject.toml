@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "secheaders"
-version = "0.1.0"
+version = "0.2.0"
 description = "Audit a website's HTTP security headers and cookie flags, grade them, and fail CI on misconfigurations."
 readme = "README.md"
 license = "MIT"
