@@ -59,14 +59,84 @@ def _hsts(value: str | None) -> Result:
     return Result(name, Level.PASS, f"max-age {max_age}s", value)
 
 
-def _csp(value: str | None) -> Result:
+# ---- Content-Security-Policy analysis -------------------------------------------------------------
+#
+# A policy is only as strong as what it lets scripts do, so the analysis looks at the effective
+# script and object sources (falling back to default-src, as browsers do) rather than at whether
+# "unsafe-inline" appears anywhere. Inline *styles* can't run code, so style-src 'unsafe-inline'
+# is reported but not penalised.
+
+_HASH_OR_NONCE = ("'nonce-", "'sha256-", "'sha384-", "'sha512-")
+_ANYWHERE = {"*", "http:", "https:", "data:"}
+
+
+def parse_csp(policy: str) -> dict[str, list[str]]:
+    """One serialized policy -> {directive: [sources]}, lowercased. The first occurrence wins."""
+    out: dict[str, list[str]] = {}
+    for part in policy.split(";"):
+        tokens = part.strip().split()
+        if tokens and tokens[0].lower() not in out:
+            out[tokens[0].lower()] = [t.lower() for t in tokens[1:]]
+    return out
+
+
+def _effective(policy: dict[str, list[str]], directive: str) -> list[str] | None:
+    return policy.get(directive, policy.get("default-src"))
+
+
+def csp_weaknesses(policy: dict[str, list[str]]) -> dict[str, str]:
+    """Weaknesses of a single policy, keyed so several policies can be intersected."""
+    found: dict[str, str] = {}
+    scripts = _effective(policy, "script-src")
+    if scripts is None:
+        found["script-unrestricted"] = "no script-src or default-src, so scripts are unrestricted"
+    else:
+        strict_dynamic = "'strict-dynamic'" in scripts
+        hashed = any(src.startswith(_HASH_OR_NONCE) for src in scripts)
+        # With a hash or nonce present, browsers ignore 'unsafe-inline' (CSP Level 2).
+        if "'unsafe-inline'" in scripts and not hashed:
+            found["script-unsafe-inline"] = "script 'unsafe-inline' lets injected inline scripts run"
+        if "'unsafe-eval'" in scripts:
+            found["script-unsafe-eval"] = "script 'unsafe-eval' allows eval()"
+        # 'strict-dynamic' makes CSP3 browsers ignore host and scheme sources.
+        wide = sorted(_ANYWHERE.intersection(scripts))
+        if wide and not strict_dynamic:
+            found["script-anywhere"] = f"script source {wide[0]} allows scripts from any host"
+    objects = _effective(policy, "object-src")
+    if objects is None or _ANYWHERE.intersection(objects):
+        found["object-unrestricted"] = "object-src is unrestricted (set object-src 'none')"
+    return found
+
+
+def _csp(headers: dict[str, str]) -> Result:
     name = "Content-Security-Policy"
+    value = headers.get("content-security-policy")
     if value is None:
+        if headers.get("content-security-policy-report-only") is not None:
+            return Result(
+                name,
+                Level.FAIL,
+                "only Content-Security-Policy-Report-Only: violations are reported, not blocked",
+                headers["content-security-policy-report-only"],
+            )
         return Result(name, Level.FAIL, "missing: no policy restricting resource loading")
-    lowered = value.lower()
-    if "unsafe-inline" in lowered or "unsafe-eval" in lowered:
-        return Result(name, Level.WARN, "present but allows unsafe-inline/unsafe-eval", value)
-    return Result(name, Level.PASS, "present", value)
+    # Several policies (comma-separated) must all allow a resource, so a weakness counts only
+    # when every policy has it.
+    policies = [parse_csp(p) for p in value.split(",") if p.strip()]
+    if not policies:
+        return Result(name, Level.FAIL, "present but empty", value)
+    common = csp_weaknesses(policies[0])
+    for p in policies[1:]:
+        other = csp_weaknesses(p)
+        common = {k: v for k, v in common.items() if k in other}
+    if common:
+        return Result(name, Level.WARN, "; ".join(common.values()), value)
+    styles = [_effective(p, "style-src") or [] for p in policies]
+    if all("'unsafe-inline'" in s for s in styles):
+        return Result(
+            name, Level.PASS, "scripts restricted; inline styles allowed (they can't run code)", value
+        )
+    return Result(name, Level.PASS, "scripts restricted", value)
 
 
 def _x_content_type(value: str | None) -> Result:
@@ -123,7 +193,7 @@ def check_headers(headers: dict[str, str]) -> list[Result]:
     """headers: response header names lowercased -> value."""
     results = [
         _hsts(headers.get("strict-transport-security")),
-        _csp(headers.get("content-security-policy")),
+        _csp(headers),
         _x_content_type(headers.get("x-content-type-options")),
         _frame(headers),
         _referrer(headers.get("referrer-policy")),

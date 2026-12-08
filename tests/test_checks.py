@@ -4,6 +4,7 @@ from secheaders.checks import (
     check_cookie,
     check_headers,
     grade,
+    parse_csp,
     parse_set_cookie,
     score,
 )
@@ -94,3 +95,73 @@ def test_samesite_none_warns():
     c = parse_set_cookie("sid=x; Secure; SameSite=None")
     samesite = next(r for r in check_cookie(c) if r.name.endswith("SameSite"))
     assert samesite.level is Level.WARN
+
+
+# Content-Security-Policy analysis
+
+
+def csp_result(headers):
+    return by_name(check_headers(headers), "Content-Security")
+
+
+def test_hash_only_scripts_with_inline_styles_pass():
+    r = csp_result(
+        {
+            "content-security-policy": "default-src 'none'; script-src 'self' 'sha256-abc='; "
+            "style-src 'self' 'unsafe-inline'; object-src 'none'"
+        }
+    )
+    assert r.level is Level.PASS
+    assert "inline styles" in r.detail
+
+
+def test_unsafe_inline_is_ignored_when_a_nonce_is_present():
+    r = csp_result({"content-security-policy": "script-src 'nonce-r4nd' 'unsafe-inline'; object-src 'none'"})
+    assert r.level is Level.PASS
+
+
+def test_script_src_falls_back_to_default_src():
+    r = csp_result({"content-security-policy": "default-src 'self' 'unsafe-eval'"})
+    assert r.level is Level.WARN
+    assert "unsafe-eval" in r.detail
+
+
+def test_wildcard_script_source_warns_unless_strict_dynamic():
+    wide = csp_result({"content-security-policy": "script-src https:; object-src 'none'"})
+    assert wide.level is Level.WARN and "any host" in wide.detail
+    strict = csp_result(
+        {"content-security-policy": "script-src 'nonce-x' 'strict-dynamic' https:; object-src 'none'"}
+    )
+    assert strict.level is Level.PASS
+
+
+def test_policy_without_script_or_default_src_warns():
+    r = csp_result({"content-security-policy": "frame-ancestors 'none'"})
+    assert r.level is Level.WARN
+    assert "scripts are unrestricted" in r.detail
+
+
+def test_object_src_must_be_restricted():
+    r = csp_result({"content-security-policy": "script-src 'self'"})
+    assert r.level is Level.WARN and "object-src" in r.detail
+
+
+def test_report_only_policy_does_not_count():
+    r = csp_result({"content-security-policy-report-only": "default-src 'self'"})
+    assert r.level is Level.FAIL
+    assert "Report-Only" in r.detail
+
+
+def test_multiple_policies_only_share_common_weaknesses():
+    # The second policy blocks inline script, so the combination is safe.
+    r = csp_result(
+        {
+            "content-security-policy": "default-src 'self' 'unsafe-inline', "
+            "script-src 'self'; object-src 'none'"
+        }
+    )
+    assert r.level is Level.PASS
+
+
+def test_parse_csp_keeps_the_first_duplicate_directive():
+    assert parse_csp("script-src 'self'; SCRIPT-SRC *") == {"script-src": ["'self'"]}
