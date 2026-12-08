@@ -15,7 +15,7 @@ destructive — so it's safe to point at any site you're responsible for.
 | Check | Fails when |
 |---|---|
 | `Strict-Transport-Security` | missing, or `max-age` is 0 / under ~180 days (warn) |
-| `Content-Security-Policy` | missing; warns on `unsafe-inline` / `unsafe-eval` |
+| `Content-Security-Policy` | missing, or only `Report-Only`; warns when scripts are weakly restricted (see below) |
 | `X-Content-Type-Options` | missing or not `nosniff` |
 | Framing (`X-Frame-Options` or CSP `frame-ancestors`) | neither present |
 | `Referrer-Policy` | missing or leaky (warn) |
@@ -26,6 +26,23 @@ destructive — so it's safe to point at any site you're responsible for.
 
 Each result is `pass`, `warn`, `fail` or `info`. The score starts at 100 and loses 20 per fail and 7 per
 warn, then maps to an A–F grade.
+
+## How the CSP is graded
+
+A policy is graded by what it lets **scripts** do, using `script-src` and `object-src` and falling back
+to `default-src` the way browsers do. It warns when:
+
+- inline scripts are allowed (`'unsafe-inline'` with no hash or nonce; browsers ignore
+  `'unsafe-inline'` once a hash or nonce is present),
+- `'unsafe-eval'` is allowed,
+- scripts may load from any host (`*`, `https:`, `http:`, `data:`), unless `'strict-dynamic'` is set,
+- there is no `script-src` or `default-src` at all,
+- `object-src` is unrestricted.
+
+`style-src 'unsafe-inline'` is reported but not penalised: inline CSS can't run code. A site with only
+`Content-Security-Policy-Report-Only` fails, because that header reports violations without blocking
+them. When a response carries several policies, a weakness counts only if every policy has it, since
+a resource must pass all of them.
 
 ## Install
 
