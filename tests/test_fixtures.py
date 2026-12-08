@@ -17,3 +17,6 @@ def test_case(case):
         results.extend(check_cookie(parse_set_cookie(raw)))
     assert score(results) == case["score"]
     assert grade(score(results)) == case["grade"]
+    if "csp_level" in case:
+        csp = next(r for r in results if r.name == "Content-Security-Policy")
+        assert csp.level.value == case["csp_level"]

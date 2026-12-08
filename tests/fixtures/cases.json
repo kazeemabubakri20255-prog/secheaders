@@ -8,7 +8,9 @@
       "referrer-policy": "no-referrer",
       "permissions-policy": "geolocation=()"
     },
-    "set_cookies": ["sid=1; Secure; HttpOnly; SameSite=Strict"],
+    "set_cookies": [
+      "sid=1; Secure; HttpOnly; SameSite=Strict"
+    ],
     "score": 100,
     "grade": "A"
   },
@@ -30,7 +32,9 @@
       "permissions-policy": "camera=()",
       "server": "nginx/1.25.1"
     },
-    "set_cookies": ["sid=1; SameSite=None"],
+    "set_cookies": [
+      "sid=1; SameSite=None"
+    ],
     "score": 31,
     "grade": "F"
   },
@@ -47,5 +51,95 @@
     "set_cookies": [],
     "score": 93,
     "grade": "A"
+  },
+  {
+    "name": "csp-hash-only-inline-styles",
+    "headers": {
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      "permissions-policy": "geolocation=()",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'none'; script-src 'self' 'sha256-abc='; style-src 'self' 'unsafe-inline'; object-src 'none'"
+    },
+    "set_cookies": [],
+    "score": 100,
+    "grade": "A",
+    "csp_level": "pass"
+  },
+  {
+    "name": "csp-nonce-ignores-unsafe-inline",
+    "headers": {
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      "permissions-policy": "geolocation=()",
+      "x-frame-options": "DENY",
+      "content-security-policy": "script-src 'nonce-r4nd' 'unsafe-inline'; object-src 'none'"
+    },
+    "set_cookies": [],
+    "score": 100,
+    "grade": "A",
+    "csp_level": "pass"
+  },
+  {
+    "name": "csp-wildcard-scripts",
+    "headers": {
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      "permissions-policy": "geolocation=()",
+      "x-frame-options": "DENY",
+      "content-security-policy": "script-src https:; object-src 'none'"
+    },
+    "set_cookies": [],
+    "score": 93,
+    "grade": "A",
+    "csp_level": "warn"
+  },
+  {
+    "name": "csp-no-script-directive",
+    "headers": {
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      "permissions-policy": "geolocation=()",
+      "x-frame-options": "DENY",
+      "content-security-policy": "frame-ancestors 'none'"
+    },
+    "set_cookies": [],
+    "score": 93,
+    "grade": "A",
+    "csp_level": "warn"
+  },
+  {
+    "name": "csp-two-policies-combine",
+    "headers": {
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      "permissions-policy": "geolocation=()",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self' 'unsafe-inline', script-src 'self'; object-src 'none'"
+    },
+    "set_cookies": [],
+    "score": 100,
+    "grade": "A",
+    "csp_level": "pass"
+  },
+  {
+    "name": "csp-report-only",
+    "headers": {
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      "permissions-policy": "geolocation=()",
+      "x-frame-options": "DENY",
+      "content-security-policy-report-only": "default-src 'self'"
+    },
+    "set_cookies": [],
+    "score": 80,
+    "grade": "B",
+    "csp_level": "fail"
   }
 ]

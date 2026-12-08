@@ -12,5 +12,8 @@ for (const c of cases) {
     const out = gradeResponse(c.headers, c.set_cookies);
     assert.equal(out.score, c.score);
     assert.equal(out.grade, c.grade);
+    if (c.csp_level) {
+      assert.equal(out.results.find((r) => r.name === "Content-Security-Policy").level, c.csp_level);
+    }
   });
 }

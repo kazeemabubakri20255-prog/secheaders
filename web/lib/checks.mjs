@@ -43,14 +43,73 @@ function hsts(value) {
   return result(name, PASS, `max-age ${maxAge}s`, value);
 }
 
-function csp(value) {
-  const name = "Content-Security-Policy";
-  if (value == null) return result(name, FAIL, "missing: no policy restricting resource loading");
-  const lowered = value.toLowerCase();
-  if (lowered.includes("unsafe-inline") || lowered.includes("unsafe-eval")) {
-    return result(name, WARN, "present but allows unsafe-inline/unsafe-eval", value);
+// ---- Content-Security-Policy analysis (mirrors parse_csp / csp_weaknesses in checks.py) ----
+// Looks at the effective script and object sources, falling back to default-src as browsers do.
+// Inline styles can't run code, so style-src 'unsafe-inline' is reported but not penalised.
+
+const HASH_OR_NONCE = ["'nonce-", "'sha256-", "'sha384-", "'sha512-"];
+const ANYWHERE = ["*", "http:", "https:", "data:"];
+
+export function parseCsp(policy) {
+  const out = {};
+  for (const part of policy.split(";")) {
+    const tokens = part.trim().split(/\s+/).filter(Boolean);
+    if (tokens.length && !(tokens[0].toLowerCase() in out)) {
+      out[tokens[0].toLowerCase()] = tokens.slice(1).map((t) => t.toLowerCase());
+    }
   }
-  return result(name, PASS, "present", value);
+  return out;
+}
+
+const effective = (policy, directive) => policy[directive] ?? policy["default-src"] ?? null;
+
+export function cspWeaknesses(policy) {
+  const found = {};
+  const scripts = effective(policy, "script-src");
+  if (scripts === null) {
+    found["script-unrestricted"] = "no script-src or default-src, so scripts are unrestricted";
+  } else {
+    const strictDynamic = scripts.includes("'strict-dynamic'");
+    const hashed = scripts.some((src) => HASH_OR_NONCE.some((p) => src.startsWith(p)));
+    if (scripts.includes("'unsafe-inline'") && !hashed) {
+      found["script-unsafe-inline"] = "script 'unsafe-inline' lets injected inline scripts run";
+    }
+    if (scripts.includes("'unsafe-eval'")) found["script-unsafe-eval"] = "script 'unsafe-eval' allows eval()";
+    const wide = ANYWHERE.filter((a) => scripts.includes(a)).sort();
+    if (wide.length && !strictDynamic) {
+      found["script-anywhere"] = `script source ${wide[0]} allows scripts from any host`;
+    }
+  }
+  const objects = effective(policy, "object-src");
+  if (objects === null || ANYWHERE.some((a) => objects.includes(a))) {
+    found["object-unrestricted"] = "object-src is unrestricted (set object-src 'none')";
+  }
+  return found;
+}
+
+function csp(headers) {
+  const name = "Content-Security-Policy";
+  const value = headers["content-security-policy"];
+  if (value == null) {
+    const reportOnly = headers["content-security-policy-report-only"];
+    if (reportOnly != null) {
+      return result(name, FAIL, "only Content-Security-Policy-Report-Only: violations are reported, not blocked", reportOnly);
+    }
+    return result(name, FAIL, "missing: no policy restricting resource loading");
+  }
+  // Several policies must all allow a resource, so a weakness counts only when every policy has it.
+  const policies = value.split(",").filter((p) => p.trim()).map(parseCsp);
+  if (!policies.length) return result(name, FAIL, "present but empty", value);
+  let common = cspWeaknesses(policies[0]);
+  for (const p of policies.slice(1)) {
+    const other = cspWeaknesses(p);
+    common = Object.fromEntries(Object.entries(common).filter(([k]) => k in other));
+  }
+  if (Object.keys(common).length) return result(name, WARN, Object.values(common).join("; "), value);
+  if (policies.every((p) => (effective(p, "style-src") ?? []).includes("'unsafe-inline'"))) {
+    return result(name, PASS, "scripts restricted; inline styles allowed (they can't run code)", value);
+  }
+  return result(name, PASS, "scripts restricted", value);
 }
 
 function xContentType(value) {
@@ -101,7 +160,7 @@ function serverBanner(headers) {
 export function checkHeaders(headers) {
   return [
     hsts(headers["strict-transport-security"]),
-    csp(headers["content-security-policy"]),
+    csp(headers),
     xContentType(headers["x-content-type-options"]),
     frame(headers),
     referrer(headers["referrer-policy"]),
