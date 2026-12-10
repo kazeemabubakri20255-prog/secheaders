@@ -2,8 +2,13 @@
 # No build step: the page is static and the scan API is a Netlify Function.
 
 [build]
+  ignore = "git log -1 --format=%B $COMMIT_REF | grep -qF '[deploy]' && exit 1 || exit 0"
   publish = "web/public"
   functions = "web/functions"
 
 [functions]
   node_bundler = "esbuild"
+
+# Netlify's free plan charges credits for every production deploy, so most commits shouldn't
+# deploy. A commit deploys only when its message contains [deploy]. (The ignore command exits 0
+# to skip the build, 1 to run it.)
