@@ -4,6 +4,15 @@ All notable changes to secheaders. The format follows [Keep a Changelog](https:/
 and the project uses [semantic versioning](https://semver.org/). The CLI and the website share one
 version, because they grade the same way.
 
+## 0.3.0 - 2026-12-12
+
+### Added
+
+- `Cross-Origin-Opener-Policy` and `Cross-Origin-Resource-Policy` are reported as `info` results, in the
+  CLI and on the website. They never change the score: whether a site should set them depends on
+  whether it relies on popups or on being embedded by other sites.
+- The bundled hardened demo server sends both headers.
+
 ## 0.2.0 - 2026-12-08
 
 ### Changed
