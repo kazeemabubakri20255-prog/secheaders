@@ -140,6 +140,27 @@ function referrer(value) {
   return result(name, PASS, value.trim(), value);
 }
 
+// Cross-origin isolation headers: reported, never graded (mirrors _coop / _corp in checks.py).
+const COOP_VALUES = ["same-origin", "same-origin-allow-popups", "unsafe-none", "noopener-allow-popups"];
+const CORP_VALUES = ["same-origin", "same-site", "cross-origin"];
+
+function coop(value) {
+  const name = "Cross-Origin-Opener-Policy";
+  if (value == null) return result(name, INFO, "not set: pages this site opens can keep a reference to it");
+  const v = value.split(";")[0].trim().toLowerCase();
+  if (!COOP_VALUES.includes(v)) return result(name, INFO, "unrecognised value, browsers ignore it", value);
+  if (v === "unsafe-none") return result(name, INFO, "unsafe-none: same as not setting it", value);
+  return result(name, INFO, v, value);
+}
+
+function corp(value) {
+  const name = "Cross-Origin-Resource-Policy";
+  if (value == null) return result(name, INFO, "not set: any site may embed this response");
+  const v = value.trim().toLowerCase();
+  if (!CORP_VALUES.includes(v)) return result(name, INFO, "unrecognised value, browsers ignore it", value);
+  return result(name, INFO, v, value);
+}
+
 function permissions(value) {
   const name = "Permissions-Policy";
   if (value == null) return result(name, WARN, "missing: browser features are not restricted");
@@ -165,6 +186,8 @@ export function checkHeaders(headers) {
     frame(headers),
     referrer(headers["referrer-policy"]),
     permissions(headers["permissions-policy"]),
+    coop(headers["cross-origin-opener-policy"]),
+    corp(headers["cross-origin-resource-policy"]),
     ...serverBanner(headers),
   ];
 }

@@ -141,5 +141,21 @@
     "score": 80,
     "grade": "B",
     "csp_level": "fail"
+  },
+  {
+    "name": "cross-origin-isolation-is-not-graded",
+    "headers": {
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      "permissions-policy": "geolocation=()",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-resource-policy": "same-origin"
+    },
+    "set_cookies": [],
+    "score": 100,
+    "grade": "A"
   }
 ]
