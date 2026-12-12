@@ -21,6 +21,7 @@ destructive — so it's safe to point at any site you're responsible for.
 | `Referrer-Policy` | missing or leaky (warn) |
 | `Permissions-Policy` | missing (warn) |
 | `Server` / `X-Powered-By` | exposes a software version (warn) |
+| `Cross-Origin-Opener-Policy` / `Cross-Origin-Resource-Policy` | never: reported as `info`, because the right value depends on the site |
 | Cookie `Secure` | missing on a `Set-Cookie` |
 | Cookie `HttpOnly` / `SameSite` | missing (warn) |
 
@@ -71,9 +72,11 @@ https://example.com  [200]  score 6/100  grade F
   FAIL  X-Frame-Options / CSP frame-ancestors  missing: page can be framed (clickjacking)
   WARN  Referrer-Policy                        missing: default referrer behaviour applies
   WARN  Permissions-Policy                     missing: browser features are not restricted
+  INFO  Cross-Origin-Opener-Policy             not set: pages this site opens can keep a reference to it
+  INFO  Cross-Origin-Resource-Policy           not set: any site may embed this response
   INFO  Server                                 present
 
-fail: 4  warn: 2  pass: 0  info: 1
+fail: 4  warn: 2  pass: 0  info: 3
 ```
 
 A hardened site (this is the bundled demo server in `examples/`):
@@ -83,7 +86,7 @@ score 93/100  grade A
 
   WARN  Server                                 exposes software version
   PASS  Strict-Transport-Security              max-age 63072000s
-  PASS  Content-Security-Policy                present
+  PASS  Content-Security-Policy                scripts restricted
   PASS  X-Content-Type-Options                 nosniff
   PASS  X-Frame-Options / CSP frame-ancestors  controlled via CSP frame-ancestors
   PASS  Referrer-Policy                        no-referrer
@@ -91,8 +94,10 @@ score 93/100  grade A
   PASS  Cookie session: Secure                 Secure set
   PASS  Cookie session: HttpOnly               HttpOnly set
   PASS  Cookie session: SameSite               Strict
+  INFO  Cross-Origin-Opener-Policy             same-origin
+  INFO  Cross-Origin-Resource-Policy           same-origin
 
-fail: 0  warn: 1  pass: 9  info: 0
+fail: 0  warn: 1  pass: 9  info: 2
 ```
 
 ## Web version
