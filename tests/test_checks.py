@@ -1,3 +1,5 @@
+import pytest
+
 from secheaders.checks import (
     Cookie,
     Level,
@@ -23,7 +25,7 @@ def test_fully_hardened_headers_pass():
         "permissions-policy": "geolocation=()",
     }
     results = check_headers(headers)
-    assert all(r.level is Level.PASS for r in results)
+    assert all(r.level is Level.PASS for r in results if r.level is not Level.INFO)
     assert score(results) == 100
     assert grade(100) == "A"
 
@@ -165,3 +167,40 @@ def test_multiple_policies_only_share_common_weaknesses():
 
 def test_parse_csp_keeps_the_first_duplicate_directive():
     assert parse_csp("script-src 'self'; SCRIPT-SRC *") == {"script-src": ["'self'"]}
+
+
+# Cross-origin isolation headers: reported, never graded
+
+
+@pytest.mark.parametrize(
+    ("headers", "detail"),
+    [
+        ({}, "not set"),
+        ({"cross-origin-opener-policy": "same-origin"}, "same-origin"),
+        ({"cross-origin-opener-policy": 'same-origin; report-to="x"'}, "same-origin"),
+        ({"cross-origin-opener-policy": "unsafe-none"}, "same as not setting it"),
+        ({"cross-origin-opener-policy": "bogus"}, "unrecognised"),
+    ],
+)
+def test_coop_is_reported(headers, detail):
+    r = by_name(check_headers(headers), "Cross-Origin-Opener")
+    assert r.level is Level.INFO and detail in r.detail
+
+
+@pytest.mark.parametrize(
+    ("value", "detail"), [(None, "not set"), ("same-site", "same-site"), ("nope", "unrecognised")]
+)
+def test_corp_is_reported(value, detail):
+    headers = {} if value is None else {"cross-origin-resource-policy": value}
+    r = by_name(check_headers(headers), "Cross-Origin-Resource")
+    assert r.level is Level.INFO and detail in r.detail
+
+
+def test_cross_origin_headers_never_change_the_score():
+    base = {"strict-transport-security": "max-age=31536000", "x-content-type-options": "nosniff"}
+    with_them = {
+        **base,
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+    }
+    assert score(check_headers(base)) == score(check_headers(with_them))

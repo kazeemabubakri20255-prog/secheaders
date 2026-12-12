@@ -171,6 +171,34 @@ def _referrer(value: str | None) -> Result:
     return Result(name, Level.PASS, value.strip(), value)
 
 
+# Cross-origin isolation headers are reported but not graded: the right value depends on whether the
+# site needs popups or embeds from other origins, so a missing header isn't a mistake by itself.
+_COOP_VALUES = {"same-origin", "same-origin-allow-popups", "unsafe-none", "noopener-allow-popups"}
+_CORP_VALUES = {"same-origin", "same-site", "cross-origin"}
+
+
+def _coop(value: str | None) -> Result:
+    name = "Cross-Origin-Opener-Policy"
+    if value is None:
+        return Result(name, Level.INFO, "not set: pages this site opens can keep a reference to it")
+    v = value.split(";")[0].strip().lower()
+    if v not in _COOP_VALUES:
+        return Result(name, Level.INFO, "unrecognised value, browsers ignore it", value)
+    if v == "unsafe-none":
+        return Result(name, Level.INFO, "unsafe-none: same as not setting it", value)
+    return Result(name, Level.INFO, v, value)
+
+
+def _corp(value: str | None) -> Result:
+    name = "Cross-Origin-Resource-Policy"
+    if value is None:
+        return Result(name, Level.INFO, "not set: any site may embed this response")
+    v = value.strip().lower()
+    if v not in _CORP_VALUES:
+        return Result(name, Level.INFO, "unrecognised value, browsers ignore it", value)
+    return Result(name, Level.INFO, v, value)
+
+
 def _permissions(value: str | None) -> Result:
     name = "Permissions-Policy"
     if value is None:
@@ -198,6 +226,8 @@ def check_headers(headers: dict[str, str]) -> list[Result]:
         _frame(headers),
         _referrer(headers.get("referrer-policy")),
         _permissions(headers.get("permissions-policy")),
+        _coop(headers.get("cross-origin-opener-policy")),
+        _corp(headers.get("cross-origin-resource-policy")),
     ]
     results.extend(_server_banner(headers))
     return results
