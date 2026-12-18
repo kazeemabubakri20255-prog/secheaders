@@ -4,6 +4,14 @@ All notable changes to secheaders. The format follows [Keep a Changelog](https:/
 and the project uses [semantic versioning](https://semver.org/). The CLI and the website share one
 version, because they grade the same way.
 
+## 0.3.1 - 2026-12-18
+
+### Added
+
+- `X-XSS-Protection` is reported as an `info` result. Sending `1` (which turns on an XSS auditor only
+  old browsers had, and which could itself be abused) is flagged with advice to send `0` or remove it.
+  It never changes the score.
+
 ## 0.3.0 - 2026-12-12
 
 ### Added

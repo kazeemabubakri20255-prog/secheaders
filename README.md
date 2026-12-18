@@ -22,6 +22,7 @@ destructive — so it's safe to point at any site you're responsible for.
 | `Permissions-Policy` | missing (warn) |
 | `Server` / `X-Powered-By` | exposes a software version (warn) |
 | `Cross-Origin-Opener-Policy` / `Cross-Origin-Resource-Policy` | never: reported as `info`, because the right value depends on the site |
+| `X-XSS-Protection` | never: reported as `info`. It's a legacy header; `0` or absent is recommended, `1` is flagged |
 | Cookie `Secure` | missing on a `Set-Cookie` |
 | Cookie `HttpOnly` / `SameSite` | missing (warn) |
 
