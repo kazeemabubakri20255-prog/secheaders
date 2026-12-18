@@ -204,3 +204,20 @@ def test_cross_origin_headers_never_change_the_score():
         "cross-origin-resource-policy": "same-origin",
     }
     assert score(check_headers(base)) == score(check_headers(with_them))
+
+
+@pytest.mark.parametrize(
+    ("value", "detail"),
+    [
+        (None, "not set"),
+        ("0", "as recommended"),
+        ("1; mode=block", "send 0 or remove it"),
+        ("1", "send 0 or remove it"),
+        ("yes", "unrecognised"),
+    ],
+)
+def test_x_xss_protection_is_reported_not_graded(value, detail):
+    headers = {} if value is None else {"x-xss-protection": value}
+    r = by_name(check_headers(headers), "X-XSS-Protection")
+    assert r.level is Level.INFO and detail in r.detail
+    assert score(check_headers(headers)) == score(check_headers({}))

@@ -161,6 +161,16 @@ function corp(value) {
   return result(name, INFO, v, value);
 }
 
+// Mirrors _xxss in checks.py: a legacy header, reported but never graded.
+function xxss(value) {
+  const name = "X-XSS-Protection";
+  if (value == null) return result(name, INFO, "not set (fine: modern browsers ignore it)");
+  const v = value.trim();
+  if (v === "0") return result(name, INFO, "0: legacy auditor disabled, as recommended", value);
+  if (v.startsWith("1")) return result(name, INFO, "enables a legacy auditor; send 0 or remove it, and rely on CSP", value);
+  return result(name, INFO, "unrecognised value, browsers ignore it", value);
+}
+
 function permissions(value) {
   const name = "Permissions-Policy";
   if (value == null) return result(name, WARN, "missing: browser features are not restricted");
@@ -188,6 +198,7 @@ export function checkHeaders(headers) {
     permissions(headers["permissions-policy"]),
     coop(headers["cross-origin-opener-policy"]),
     corp(headers["cross-origin-resource-policy"]),
+    xxss(headers["x-xss-protection"]),
     ...serverBanner(headers),
   ];
 }

@@ -199,6 +199,23 @@ def _corp(value: str | None) -> Result:
     return Result(name, Level.INFO, v, value)
 
 
+def _xxss(value: str | None) -> Result:
+    """X-XSS-Protection switched on an "XSS auditor" that only old browsers had. Modern browsers
+    removed it, and the auditor itself could be abused to leak data, so current advice (OWASP)
+    is to send "0" or nothing. Reported, never graded."""
+    name = "X-XSS-Protection"
+    if value is None:
+        return Result(name, Level.INFO, "not set (fine: modern browsers ignore it)")
+    v = value.strip()
+    if v == "0":
+        return Result(name, Level.INFO, "0: legacy auditor disabled, as recommended", value)
+    if v.startswith("1"):
+        return Result(
+            name, Level.INFO, "enables a legacy auditor; send 0 or remove it, and rely on CSP", value
+        )
+    return Result(name, Level.INFO, "unrecognised value, browsers ignore it", value)
+
+
 def _permissions(value: str | None) -> Result:
     name = "Permissions-Policy"
     if value is None:
@@ -228,6 +245,7 @@ def check_headers(headers: dict[str, str]) -> list[Result]:
         _permissions(headers.get("permissions-policy")),
         _coop(headers.get("cross-origin-opener-policy")),
         _corp(headers.get("cross-origin-resource-policy")),
+        _xxss(headers.get("x-xss-protection")),
     ]
     results.extend(_server_banner(headers))
     return results

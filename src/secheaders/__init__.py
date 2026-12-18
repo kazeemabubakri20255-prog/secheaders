@@ -1,3 +1,3 @@
 """secheaders: audit a site's HTTP security headers and cookie flags."""
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"

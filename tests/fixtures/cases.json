@@ -157,5 +157,20 @@
     "set_cookies": [],
     "score": 100,
     "grade": "A"
+  },
+  {
+    "name": "legacy-x-xss-protection-is-not-graded",
+    "headers": {
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      "permissions-policy": "geolocation=()",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'",
+      "x-xss-protection": "1; mode=block"
+    },
+    "set_cookies": [],
+    "score": 100,
+    "grade": "A"
   }
 ]
