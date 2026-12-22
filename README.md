@@ -101,6 +101,37 @@ score 93/100  grade A
 fail: 0  warn: 1  pass: 9  info: 2
 ```
 
+### Scanning many sites
+
+Put one URL or hostname per line in a file (`#` starts a comment) and pass it with `--list`. Sites are
+scanned a few at a time and ranked worst first, so the ones to fix are at the top:
+
+```bash
+secheaders --list sites.txt --csv results.csv
+```
+
+```text
+  grade  score  site              fail  warn  worst problems
+    F        6  shop.example.com     4     2  Strict-Transport-Security, Content-Security-Policy, +2 more
+    F       46  api.example.com      2     2  Content-Security-Policy, X-Frame-Options / CSP frame-ancestors
+    A      100  www.example.com      0     0  none
+    -        -  old.example.com      -     -  could not fetch https://old.example.com: [Errno -2] Name or service not known
+
+4 sites: 1 A, 2 F, 1 could not be scanned
+```
+
+`--csv` also writes one row per site (score, grade, the failing and warning checks, any error), ready to
+open in Excel or Google Sheets. Cells that start with `=`, `+`, `-` or `@` are quoted, so a hostile entry in
+the list can't run as a spreadsheet formula. `--json` gives every site's full results, and `--list -`
+reads the list from standard input:
+
+```bash
+cat scope.txt | secheaders --list - --json > results.json
+```
+
+Only scan sites you're allowed to test. `--workers` (default 5, at most 20) sets how many are scanned at
+once.
+
 ## Web version
 
 **Live: [secheaders.netlify.app](https://secheaders.netlify.app)**
@@ -151,8 +182,12 @@ region gets.
 | `--timeout SECONDS` | `10` | Request timeout |
 | `--fail-on {fail,warn,never}` | `fail` | Which level makes the exit status `1` |
 | `--no-color` | | Disable coloured output |
+| `--list FILE` | | Scan every site in `FILE` (`-` for stdin) and rank them |
+| `--csv FILE` | | With `--list`: also write the results as CSV |
+| `--workers N` | `5` | With `--list`: sites scanned at once (at most 20) |
 
-Exit status: `0` nothing at the fail level, `1` findings present, `2` the site could not be fetched.
+Exit status: `0` nothing at the fail level, `1` findings present, `2` the site (or, with `--list`, any
+site) could not be fetched.
 That makes it a drop-in CI gate:
 
 ```yaml

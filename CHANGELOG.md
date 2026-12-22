@@ -4,6 +4,17 @@ All notable changes to secheaders. The format follows [Keep a Changelog](https:/
 and the project uses [semantic versioning](https://semver.org/). The CLI and the website share one
 version, because they grade the same way.
 
+## 0.4.0 - 2026-12-22
+
+### Added
+
+- `--list FILE` scans many sites at once (`-` reads the list from stdin; `#` comments and duplicates are
+  skipped) and prints them ranked worst first, with each site's grade, score, failure and warning counts
+  and its worst problems. Sites that can't be fetched are listed last with the reason.
+- `--csv FILE` writes the same results as CSV. Cells starting with `=`, `+`, `-` or `@` are quoted so
+  they can't run as spreadsheet formulas (CWE-1236).
+- `--json` with `--list` gives every site's full results; `--workers` sets how many are scanned at once.
+
 ## 0.3.1 - 2026-12-18
 
 ### Added
